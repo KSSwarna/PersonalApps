@@ -194,6 +194,39 @@ def create_top_performers_chart(df, group_col, value_col, title, top_n=10):
         return fig
     return None
 
+def create_reviewer_component_timeline(df, reviewer, title):
+    """Create a timeline chart showing MR counts across months for each component by a specific reviewer"""
+    if 'Reviewer' in df.columns and 'Component' in df.columns and 'Month' in df.columns and 'MR Count' in df.columns:
+        reviewer_data = df[df['Reviewer'] == reviewer].copy()
+        
+        if len(reviewer_data) == 0:
+            return None
+            
+        grouped_data = reviewer_data.groupby(['Month', 'Component'])['MR Count'].sum().reset_index()
+        
+        month_order = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        if all(month in month_order for month in grouped_data['Month']):
+            grouped_data['Month'] = pd.Categorical(grouped_data['Month'], categories=month_order, ordered=True)
+            grouped_data = grouped_data.sort_values('Month')
+        
+        fig = px.line(
+            grouped_data,
+            x='Month',
+            y='MR Count',
+            color='Component',
+            title=title,
+            markers=True,
+            line_shape='linear'
+        )
+        fig.update_layout(
+            height=500,
+            xaxis_title='Month',
+            yaxis_title='MR Count',
+            legend_title='Component'
+        )
+        return fig
+    return None
+
 def apply_filters(df, filters):
     """Apply selected filters to the dataframe"""
     filtered_df = df.copy()
@@ -257,6 +290,21 @@ def main():
             key=f"filter_{col}"
         )
         filters[col] = selected_values
+    
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("📊 Reviewer Analysis")
+    
+    reviewer_for_timeline = None
+    if 'Reviewer' in df.columns:
+        all_reviewers = sorted(df['Reviewer'].unique().tolist())
+        reviewer_for_timeline = st.sidebar.selectbox(
+            "Select Reviewer for Timeline Analysis",
+            options=["None"] + all_reviewers,
+            index=0,
+            key="reviewer_timeline"
+        )
+        if reviewer_for_timeline == "None":
+            reviewer_for_timeline = None
     
     if st.sidebar.button("Reset All Filters"):
         st.rerun()
@@ -334,6 +382,18 @@ def main():
                 )
                 if fig5:
                     st.plotly_chart(fig5, use_container_width=True)
+        
+        if reviewer_for_timeline:
+            st.subheader(f"📈 MR Timeline Analysis for {reviewer_for_timeline}")
+            fig6 = create_reviewer_component_timeline(
+                filtered_df,
+                reviewer_for_timeline,
+                f"MR Count Across Months by Component - {reviewer_for_timeline}"
+            )
+            if fig6:
+                st.plotly_chart(fig6, use_container_width=True)
+            else:
+                st.info(f"No data found for reviewer '{reviewer_for_timeline}' with current filters.")
     
     st.subheader("📋 Data Summary")
     col1, col2 = st.columns(2)
