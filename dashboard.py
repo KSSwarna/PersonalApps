@@ -14,6 +14,32 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+def check_authentication():
+    """Check if user is authenticated"""
+    if 'authenticated' not in st.session_state:
+        st.session_state.authenticated = False
+    
+    if not st.session_state.authenticated:
+        st.title("🔐 Dashboard Login")
+        st.markdown("Please enter your credentials to access the Interactive Excel Dashboard")
+        
+        with st.form("login_form"):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            submit_button = st.form_submit_button("Login")
+            
+            if submit_button:
+                if username == "Harishankar.Chakrapani" and password == "SaiSwarna#321":
+                    st.session_state.authenticated = True
+                    st.success("Login successful! Redirecting to dashboard...")
+                    st.rerun()
+                else:
+                    st.error("Invalid username or password. Please try again.")
+        
+        st.stop()
+    
+    return True
+
 def load_default_data():
     """Load the default ACM report data"""
     try:
@@ -179,8 +205,16 @@ def apply_filters(df, filters):
     return filtered_df
 
 def main():
-    st.title("📊 Interactive Excel Dashboard")
-    st.markdown("Upload an Excel file or use the default data to create interactive visualizations")
+    check_authentication()
+    
+    col1, col2 = st.columns([6, 1])
+    with col1:
+        st.title("📊 Interactive Excel Dashboard")
+        st.markdown("Upload an Excel file or use the default data to create interactive visualizations")
+    with col2:
+        if st.button("🚪 Logout"):
+            st.session_state.authenticated = False
+            st.rerun()
     
     uploaded_file = st.file_uploader(
         "Choose an Excel file", 
